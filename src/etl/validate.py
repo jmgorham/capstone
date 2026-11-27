@@ -1,8 +1,21 @@
+"""Functions for data validation within ETL pipelines."""
+
+
 import numpy as np
 from pandas.api import types as ptypes
 
 
 def validate_district_characteristics_data(districts_df):
+    """Perform data validation checks on school district characteristics data.
+
+    Args:
+        districts_df (DataFrame): data on school district characteristics
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Kepp track of results of tests
     results = {}
     success = True
@@ -143,6 +156,16 @@ def validate_district_characteristics_data(districts_df):
 
 
 def validate_nrc_data(nrc_df):
+    """Perform data validation checks on NRC (needs-resources categories) data.
+
+    Args:
+        nrc_df (DataFrame): data on NRCs for school districts
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -198,6 +221,16 @@ def validate_nrc_data(nrc_df):
 
 
 def validate_staffing_data(staffing_df):
+    """Perform data validation checks on school district staffing data.
+
+    Args:
+        staffing_df (DataFrame): data on staffing for school districts
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -242,6 +275,16 @@ def validate_staffing_data(staffing_df):
 
 
 def validate_expenditures_data(expenditures_df):
+    """Perform data validation checks on school funding expenditures data.
+
+    Args:
+        expenditures_df (DataFrame): data on funding for school districts
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -339,6 +382,16 @@ def validate_expenditures_data(expenditures_df):
 
 
 def validate_student_data(students_df):
+    """Perform data validation checks on student free/reduced lunch data.
+
+    Args:
+        students_df (DataFrame): data on students and free/reduced lunches
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -388,6 +441,16 @@ def validate_student_data(students_df):
 
 
 def validate_district_data(districts_df):
+    """Perform data validation checks on school district identification data.
+
+    Args:
+        districts_df (DataFrame): data on school district identification
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -420,6 +483,16 @@ def validate_district_data(districts_df):
 
 
 def validate_enrollment_data(enrollment_df):
+    """Perform data validation checks on enrollment and demographics data.
+
+    Args:
+        enrollment_df (DataFrame): data on enrollment and demographics
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True
@@ -484,6 +557,16 @@ def validate_enrollment_data(enrollment_df):
 
 
 def validate_grad_rate_data(grad_rate_df):
+    """Perform data validation checks on school district graduation rate data.
+
+    Args:
+        grad_rate_df (DataFrame): data on graduation rates
+
+    Returns:
+        dict<str, boolean>: mapping of individual data validation test names to
+            test results
+        boolean: whether or not all validation checks collectively passed
+    """
     # Keep track of results of tests
     results = {}
     success = True

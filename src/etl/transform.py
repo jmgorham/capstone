@@ -1,3 +1,6 @@
+"""Functions for the Transform portion of ETL pipelines."""
+
+
 import numpy as np
 import pandas as pd
 
@@ -5,11 +8,35 @@ import pandas as pd
 def transform_district_characteristics_data(district_id_df, nrc_df,
                                             enrollment_df, student_lunch_df,
                                             expenditures_df, staffing_df):
+    """Transform multiple tables into a single district characteristics table.
+
+    This function joins, restructures, and cleans data from source DataFrames
+    containing data on district IDs, NRCs, enrollment, student lunches,
+    expenditures, and staffing for school districts. It returns a single
+    district DataFrame containing relevant characteristics for school
+    districts.
+
+    Args:
+        district_id_df (DataFrame): data identifying school districts
+        nrc_df (DataFrame): data on needs-resources categories for districts
+        enrollment_df (DataFrame): data on district enrollment and
+            demographics
+        student_lunch_df (DataFrame): data on student eligibility for free
+            and reduced lunch in school districts
+        expenditures_df (DataFrame): data on school district funding
+        staffing_df (DataFrame): data on district staffing
+
+    Returns:
+        DataFrame: cleaned, joined, and transformed school district data
+    """
     # Extract years included in analysis; add year column to district IDs
     years = nrc_df['year'].drop_duplicates()
     transformed_df = pd.merge(district_id_df, years, how='cross')
 
     # Join district IDs with NRC groupings
+    # The district ID table contains only school districts; other tables may
+    # contain other entities (e.g. schools) as well. Using left joins for all
+    # merge operations ensures the final table also contains only districts
     transformed_df = pd.merge(
         transformed_df,
         nrc_df.rename(columns={'entity_cd': 'district_id'}),
@@ -87,12 +114,25 @@ def transform_district_characteristics_data(district_id_df, nrc_df,
     transformed_df['num_teach'] = transformed_df['num_teach'].astype('Int64')
 
     # Extract first character of string for nrc_code
+    # This fixes an error where codes were formatted as '1.0' instead of '1'
     transformed_df['nrc_code'] = transformed_df['nrc_code'].str[0]
 
     return transformed_df
 
 
 def transform_nrc_data(nrc_df):
+    """Clean and transform raw NRC (needs-resources categories) data.
+
+    This function applies appropriate data transformations and cleaning
+    operations to process NRC data, including performing calculations to add
+    relevant data columns.
+
+    Args:
+        nrc_df (DataFrame): data on needs-resources categories
+
+    Returns:
+        DataFrame: transformed NRC data
+    """
     transformed_df = nrc_df.copy()
 
     # Convert all column names to lowercase
@@ -130,6 +170,17 @@ def transform_nrc_data(nrc_df):
 
 
 def transform_staffing_data(staffing_df):
+    """Clean and transform raw school staffing data.
+
+    This function applies relevant data transformations and cleaning operations
+    to raw school staffing data, including filtering relevant data.
+
+    Args:
+        staffing_df (DataFrame): data on school staffing
+
+    Returns:
+        DataFrame: transformed staffing data
+    """
     transformed_df = staffing_df.copy()
 
     # Filter to include only most recent year of data
@@ -155,6 +206,18 @@ def transform_staffing_data(staffing_df):
 
 
 def transform_expenditures_data(expenditures_df):
+    """Clean and transform raw expenditures data on school district funding.
+
+    This function applies relevant data transformations and cleaning operations
+    to data on school district expenditures, including calculating relevant
+    data columns.
+
+    Args:
+        expenditures_df (DataFrame): data on school expenditures and funding
+
+    Returns:
+        DataFrame: transformed expenditures data
+    """
     transformed_df = expenditures_df.copy()
 
     # Filter to include only most recent year of data
@@ -203,6 +266,17 @@ def transform_expenditures_data(expenditures_df):
 
 
 def transform_student_data(students_df):
+    """Clean and transform raw student data for free and reduced lunches.
+
+    This function applies relevant data transformation and cleaning operations
+    to data on students and free/reduced lunches.
+
+    Args:
+        students_df (DataFrame) data on students and free/reduced lunches
+
+    Returns:
+        DataFrame: transformed student data for free/reduced lunches
+    """
     transformed_df = students_df.copy()
 
     # Filter to include only most recent year of data
@@ -239,6 +313,23 @@ def transform_student_data(students_df):
 
 
 def transform_district_data(district_df_list):
+    """Clean and transform raw data on school district IDs.
+
+    This function applies relevant data transformation and cleaning operations
+    to data on school districts with a focus on uniquely identifying each
+    district by name and ID.
+
+    The function processes a list of DataFrames each containing district data
+    to produce a single DataFrame summarizing each district independent of
+    year.
+
+    Args:
+        district_df_list (list<DataFrame>): list of DataFrames, each containing
+            one year of raw school district data
+
+    Returns:
+        DataFrame: transformed school district identification data
+    """
     transformed_df = pd.concat(district_df_list, ignore_index=True)
 
     # Filter by school districts only, exclude other entities
@@ -291,6 +382,19 @@ def transform_district_data(district_df_list):
 
 
 def transform_enrollment_data(enrollment_df, demographics_df):
+    """Clean and transform data on school district enrollment and demographics.
+
+    This function applies relevant data transformation and cleaning operations
+    to process raw data on district enrollment and demographics, including
+    joining two tables.
+
+    Args:
+        enrollment_df (DataFrame): data on district enrollment
+        demographics_df (DataFrame): data on district demographics
+
+    Returns:
+        DataFrame: transformed data on district enrolmment and demographics
+    """
     enroll_transformed_df = enrollment_df.copy()
     demo_transformed_df = demographics_df.copy()
 
@@ -341,6 +445,18 @@ def transform_enrollment_data(enrollment_df, demographics_df):
 
 
 def transform_grad_rate_data(grad_rate_df):
+    """Clean and transform raw data on school district graduation rates.
+
+    This function applies relevant data transformation and cleaning operations
+    to process raw data on school district graduation rates, including
+    filtering relevant data and calculating relevant data columns to add.
+
+    Args:
+        grad_rate_df (DataFrame): data on graduation rates
+
+    Returns:
+        DataFrame: transformed graduation rate data
+    """
     transformed_df = grad_rate_df.copy()
 
     # Convert all column names to lowercase
