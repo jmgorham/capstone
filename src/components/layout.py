@@ -27,86 +27,88 @@ def create_layout(grad_rate_df, district_df):
     """
     # Use data to get default config values for UI filter components
     # JSON-like dictionary data with default settings
-    filter_defaults = initialize_filters(grad_rate_df)
+    filter_defaults = initialize_filters()
+
+    dummy_default_subgroups = ['Female', 'Male', 'White']
 
     # Use defaults to calculate KPIs
 
     kpi_statewide_grad_rate = kpis.get_statewide_grad_rate(
         grad_rate_df,
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][1]
+        'Four-Year Graduation Rate',
+        2025
     )
 
     kpi_median_disparity = kpis.get_median_grad_rate_disparity(
         grad_rate_df,
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][1],
-        filter_defaults['subgroups']['value']
+        'Four-Year Graduation Rate',
+        2025,
+        dummy_default_subgroups
     )
 
     kpi_pct_improving = kpis.get_pct_districts_improving_disparity(
         grad_rate_df,
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][0],
-        filter_defaults['years']['value'][1],
-        filter_defaults['subgroups']['value']
+        'Four-Year Graduation Rate',
+        2020,
+        2025,
+        dummy_default_subgroups
     )
 
     # Format default titles for KPIs
     kpi_statewide_grad_rate_title = kpis.get_statewide_grad_rate_kpi_title(
-        filter_defaults['years']['value'][1]
+        2025
     )
 
     kpi_median_disparity_title = kpis.get_median_grad_rate_disparity_kpi_title(
-        filter_defaults['years']['value'][1]
+        2025
     )
 
     kpi_pct_improving_title = kpis.get_pct_improving_kpi_title(
-        filter_defaults['years']['value'][0],
-        filter_defaults['years']['value'][1]
+        2020,
+        2025
     )
 
     # Use defaults to create initial visualizations
 
     viz_line_chart = viz.get_grad_rate_line_chart(
         grad_rate_df,
-        filter_defaults['districts']['value'],
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][0],
-        filter_defaults['years']['value'][1],
-        filter_defaults['subgroups']['value']
+        'Canidae School District',
+        'Four-Year Graduation Rate',
+        2020,
+        2025,
+        dummy_default_subgroups
     )
 
     viz_dumbbell_chart = viz.get_disparity_dumbbell_chart(
         grad_rate_df,
-        filter_defaults['districts']['value'],
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][0],
-        filter_defaults['years']['value'][1],
-        filter_defaults['subgroups']['value']
+        'Canidae School District',
+        'Four-Year Graduation Rate',
+        2020,
+        2025,
+        dummy_default_subgroups
     )
 
     viz_network_chart = viz.get_districts_network_chart(
         district_df,
         grad_rate_df,
-        filter_defaults['districts']['value'],
-        filter_defaults['metrics']['value'],
-        filter_defaults['years']['value'][0],
-        filter_defaults['years']['value'][1],
-        filter_defaults['subgroups']['value']
+        'Canidae School District',
+        'Four-Year Graduation Rate',
+        2020,
+        2025,
+        dummy_default_subgroups
     )
 
     # Format default chart titles
     viz_line_chart_title = viz.get_line_chart_title(
-        filter_defaults['districts']['value']
+        'Canidae School District'
     )
 
     viz_dumbbell_chart_title = viz.get_dumbbell_chart_title(
-        filter_defaults['districts']['value']
+        'Canidae School District'
     )
 
     viz_network_chart_title = viz.get_network_chart_title(
-        filter_defaults['years']['value'][1]
+        2025
     )
 
     # Build dashboard layout
@@ -216,7 +218,11 @@ def create_layout(grad_rate_df, district_df):
                                     # on the range selector element
                                     # at every year between min and max
                                     marks={year: str(year)
-                                           for year in range(2020, 2026)},
+                                           for year in range(
+                                               filter_defaults['years']['min'],
+                                               filter_defaults['years']['max']
+                                        + 1
+                                    )},
                                     # Value determines default selection
                                     value=filter_defaults['years']['value'],
                                     allowCross=False,
