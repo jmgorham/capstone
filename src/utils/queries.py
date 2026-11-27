@@ -57,8 +57,26 @@ def get_subgroups_list():
     WHERE subgroup_name <> 'All Students'
     ORDER BY subgroup_name;
     """
+
     with get_db_connection() as conn:
         rows = conn.execute(query).fetchall()
         subgroups = [row[0] for row in rows]
 
     return subgroups
+
+
+def get_statewide_grad_rate(metric, year):
+    query = """
+    SELECT grad_pct_numeric
+    FROM graduation_rates
+    WHERE subgroup_name = 'All Students'
+    AND aggregation_type = 'Statewide'
+    AND membership_desc = %s
+    AND graduation_year = %s
+    """
+
+    with get_db_connection() as conn:
+        rows = conn.execute(query, (metric, year)).fetchall()
+        kpi_val = rows[0][0]
+
+    return kpi_val

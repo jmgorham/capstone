@@ -34,9 +34,8 @@ def create_layout(grad_rate_df, district_df):
     # Use defaults to calculate KPIs
 
     kpi_statewide_grad_rate = kpis.get_statewide_grad_rate(
-        grad_rate_df,
-        'Four-Year Graduation Rate',
-        2025
+        filter_defaults['metrics']['value'],
+        filter_defaults['years']['value'][1]
     )
 
     kpi_median_disparity = kpis.get_median_grad_rate_disparity(

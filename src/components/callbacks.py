@@ -37,14 +37,14 @@ def update_statewide_grad_rate_kpi(metric, year_range):
         raise exceptions.PreventUpdate
 
     # Get data
-    grad_rate_df = get_sample_grad_rate_data()
+    # grad_rate_df = get_sample_grad_rate_data()
 
     # Extract latest year in selected range
     year = year_range[1]
 
     # Calculate KPI overall statewide grad rate
     overall_grad_rate_kpi_string = kpis.get_statewide_grad_rate(
-        grad_rate_df, metric, year)
+        metric, year)
 
     # Format KPI title
     kpi_title = kpis.get_statewide_grad_rate_kpi_title(year)

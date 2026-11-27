@@ -9,19 +9,17 @@ years of focus, and demographic subgroups of focus.
 import pandas as pd
 
 from src.utils import data_utils
+from src.utils import queries
 
 
-def get_statewide_grad_rate(grad_rate_df, metric, year):
+def get_statewide_grad_rate(metric, year):
     """Calculate the statewide baseline graduation rate.
 
     This metric is not impacted by selections of district or subgroup. It is
     a state-level aggregate and uses the subgroup 'All Students' as a baseline
     value.
 
-    Time complexity: O(N) for N rows
-
     Args:
-        grad_rate_df (DataFrame): data set for graudation rates
         metric (string): metric used to measure graduation rates
         year (int): year of focus for graduation rate analysis
 
@@ -29,16 +27,19 @@ def get_statewide_grad_rate(grad_rate_df, metric, year):
         string: overall statewide graduation rate, formatted for visualization
     """
     # Filter data; filtering is O(N * M) for N rows and M columns
-    grad_rate_df_filtered = grad_rate_df[
-        # Extract statewide aggregate values
-        (grad_rate_df['district'] == 'Statewide School District') &
-        # Extract aggregate of all demographic subgroups
-        (grad_rate_df['subgroup'] == 'All Students') &
-        (grad_rate_df['year'] == year) &
-        (grad_rate_df['metric'] == metric)]
+    # grad_rate_df_filtered = grad_rate_df[
+    #    # Extract statewide aggregate values
+    #    (grad_rate_df['district'] == 'Statewide School District') &
+    #    # Extract aggregate of all demographic subgroups
+    #    (grad_rate_df['subgroup'] == 'All Students') &
+    #    (grad_rate_df['year'] == year) &
+    #    (grad_rate_df['metric'] == metric)]
 
     # Extract overall graduation rate from filtered data; O(1)
-    overall_grad_rate = grad_rate_df_filtered['value'].item()
+    # overall_grad_rate = grad_rate_df_filtered['value'].item()
+
+    # Query database for overall graduation rate
+    overall_grad_rate = queries.get_statewide_grad_rate(metric, year)
 
     # Format for visualization
     overall_grad_rate_kpi_string = f'{overall_grad_rate:.1f}%'
