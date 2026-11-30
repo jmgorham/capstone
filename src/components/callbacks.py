@@ -250,18 +250,13 @@ def update_districts_network_chart(district, metric, year_range, subgroups):
             year_range is None or subgroups is None:
         raise exceptions.PreventUpdate
 
-    # Get data
-    grad_rate_df = get_sample_grad_rate_data()
-    district_df = get_sample_district_data()
-
     # Extract start and stop years from selected range
     start_year = year_range[0]
     stop_year = year_range[1]
 
     # Re-build visualization
     network_graph_fig = viz.get_districts_network_chart(
-        district_df, grad_rate_df, district, metric, start_year, stop_year,
-        subgroups)
+        district, metric, start_year, stop_year, subgroups)
 
     # Get formatted chart title
     chart_title = viz.get_network_chart_title(stop_year)

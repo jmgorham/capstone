@@ -260,7 +260,7 @@ def get_disparity_dumbbell_chart(district, metric, start_year,
     return fig
 
 
-def get_districts_network_chart(district_df, grad_rate_df, district, metric,
+def get_districts_network_chart(district, metric,
                                 start_year, stop_year, subgroups):
     """Create network chart visualization for similar school districts.
 
@@ -283,51 +283,14 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
     Returns:
         Figure: Plotly figure displaying district network chart
     """
-    # Filter data; filtering is O(N * M) for N rows and M columns
-    subgroups_to_include = subgroups + ['All Students']
-    grad_rate_filtered_df = grad_rate_df[
-        (grad_rate_df['subgroup'].isin(subgroups_to_include))
-    ]
-    district_filtered_df = district_df[district_df['year'] == stop_year]
-
-    # Edge case: this graph does not work if 0 subgroups are selected
-    if subgroups:
-
-        # Calculate disparity data; vectorized calculations are O(1)
-        start_year_disparity_df = get_disparity_df(
-            grad_rate_filtered_df, metric, start_year)[['district',
-                                                        'disparity']]
-        start_year_disparity_df = start_year_disparity_df.rename(
-            columns={'disparity': 'disparity_start'})
-        stop_year_dispartiy_df = get_disparity_df(
-            grad_rate_filtered_df, metric, stop_year)[['district',
-                                                       'disparity']]
-        stop_year_dispartiy_df = stop_year_dispartiy_df.rename(
-            columns={'disparity': 'disparity_stop'})
-
-        # Merge to create 1 disparity data set
-        # Inner merge with one-to-one key relationship is O(N) for N rows
-        disparity_df = pd.merge(start_year_disparity_df,
-                                stop_year_dispartiy_df,
-                                how='inner', on='district')
-        disparity_df['change'] = disparity_df['disparity_stop'] - \
-            disparity_df['disparity_start']
-        disparity_df['improving'] = disparity_df['change'] < 0
-
-    else:
-        # If there is no data for selected subgroups, create a 'dummy'
-        # disparity DataFrame with all 0s for disparity values
-        # This is necessary because disparity calculations are not possible
-        # given 0 subgroups
-        # All vectorized operations here are O(1)
-        disparity_df = grad_rate_filtered_df[['district']].drop_duplicates()
-        disparity_df['disparity_start'] = np.nan
-        disparity_df['disparity_stop'] = np.nan
-        disparity_df['improving'] = 'N/A<br>No Subgroups Selected'
+    # Query database for data on district characteristics and disparities
+    district_char_df = queries.get_data_for_network_chart(
+        metric, start_year, stop_year, subgroups
+    )
 
     # Get adjacency list graph for districts; O(NlogN) for N rows of data
-    district_adjacency_graph = get_district_adjacency_graph(
-        district_filtered_df, 5)
+    district_adjacency_graph = \
+        get_district_adjacency_graph(district_char_df, 5)
 
     # Extract graph data; O(1)
     district_adjacency_graph_data = district_adjacency_graph.get_adj_list()
@@ -337,9 +300,8 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
     # Complexity is O(V + E) for V vertices and E edges
     # In context, this is O(N) for N rows of data, since rows correspond
     # linearly to school districts which correspond linearly to V and E
-    G = nx.Graph([(u, v, {'weight': 1 / w})  # inverting weights ensures
-                 # for accurate positions, since spring_layout treats larger
-                  # values as stronger attractive forces
+    G = nx.Graph([(u, v, {'weight': 1 / w}) if w != 0 else
+                  (u, v, {'weight': 1 / 0.01})  # prevent div 0
                   for (u, v,), w in district_adjacency_graph_data.items()])
 
     # Generate (x, y) coordinates for nodes in graph
@@ -352,12 +314,14 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
     node_x = []
     node_y = []
     district_names = []
+
     district_nrc = []
     district_enrollment = []
-    district_avg_class_size = []
-    district_pct_reduced_lunch = []
-    district_expenditures_per_pupil = []
     district_pct_poc_students = []
+    district_pct_free_lunch = []
+    district_expenditures_per_pupil = []
+    district_student_teacher_ratio = []
+
     district_disparity_start = []
     district_disparity_stop = []
     district_disparity_improving = []
@@ -378,24 +342,26 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
         district_vals = district_metadata[node]
 
         # Extract values for district characteristics from metadata
-        district_nrc.append(district_vals['nrc'])
-        district_enrollment.append(district_vals['enrollment'])
-        district_avg_class_size.append(district_vals['avg_class_size'])
-        district_pct_reduced_lunch.append(
-            district_vals['pct_reduced_lunch'])
+        district_nrc.append(district_vals['nrc_category'])
+        district_enrollment.append(district_vals['tot_enrollment'])
+        district_pct_poc_students.append(district_vals['pct_poc'])
+        district_pct_free_lunch.append(district_vals['pct_free_lunch'])
         district_expenditures_per_pupil.append(
-            district_vals['expenditures_per_pupil'])
-        district_pct_poc_students.append(district_vals['pct_poc_students'])
+            district_vals['tot_per_pupil_exp']
+        )
+        district_student_teacher_ratio.append(
+            district_vals['student_teacher_ratio']
+        )
 
         # Extract disparity data for the district
         # Requires filtering, which is O(N * M)
         district_disparity_record = \
-            disparity_df[disparity_df['district'] == node].iloc[0]
+            district_char_df[district_char_df['name_full'] == node].iloc[0]
         district_disparity_start.append(
             district_disparity_record['disparity_start'])
         district_disparity_stop.append(
             district_disparity_record['disparity_stop'])
-        improving = district_disparity_record['improving']
+        improving = district_disparity_record['disparity_improving']
         district_disparity_improving.append(improving)
         district_disparity_improving_text.append(str(improving).upper())
 
@@ -415,14 +381,13 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
 
     # Define format for custom hover text; O(1)
     hover_template = '<b>%{customdata[0]}</b><br><br>' + \
-        '<b>District details (%{customdata[9]})</b><br>' +\
-        '- Needs-to-resources category: %{customdata[4]}<br>' +\
-        '- Total enrollment: %{customdata[10]:,}<br>' +\
-        '- Avg. class size: %{customdata[5]:.1f}<br>' +\
-        '- Expenditures per pupil: $%{customdata[7]:.2f}<br>' +\
-        '- Pct. students of color: %{customdata[8]:.1f}%<br>' +\
-        '- Pct. students eligible for free/reduced lunch: ' +\
-        '%{customdata[6]:.1f}%<br>' +\
+        '<b>District details (%{customdata[4]})</b><br>' +\
+        '- Needs-to-resources category: %{customdata[5]}<br>' +\
+        '- Total enrollment: %{customdata[6]}<br>' +\
+        '- Pct. students of color: %{cutsomdata[7]:.1f}%<br>' + \
+        '- Pct. students receiving free lunch: %{customdata[8]:.1f}%<br>' + \
+        '- Funding expenditures per pupil: $%{customdata[9]}<br>' +\
+        '- Student-to-teacher ratio: %{customdata[10]:.1f}<br>' +\
         '<br>' +\
         'Disparity in ' + str(start_year) + ': %{customdata[1]:.1f}pp<br>' + \
         'Disparity in ' + str(stop_year) + ': %{customdata[2]:.1f}pp<br>' + \
@@ -472,9 +437,9 @@ def get_districts_network_chart(district_df, grad_rate_df, district, metric,
         customdata=np.stack(
             (district_names, district_disparity_start,
              district_disparity_stop, district_disparity_improving_text,
-             district_nrc, district_avg_class_size, district_pct_reduced_lunch,
-             district_expenditures_per_pupil, district_pct_poc_students,
-             stop_year_list, district_enrollment),
+             stop_year_list, district_nrc, district_enrollment,
+             district_pct_poc_students, district_pct_free_lunch,
+             district_expenditures_per_pupil, district_student_teacher_ratio),
             axis=1),
         hovertemplate=hover_template
     )

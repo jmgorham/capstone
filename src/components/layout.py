@@ -84,13 +84,11 @@ def create_layout(grad_rate_df, district_df):
     )
 
     viz_network_chart = viz.get_districts_network_chart(
-        district_df,
-        grad_rate_df,
-        'Canidae School District',
-        'Four-Year Graduation Rate',
-        2020,
-        2025,
-        dummy_default_subgroups
+        filter_defaults['districts']['value'],
+        filter_defaults['metrics']['value'],
+        filter_defaults['years']['value'][0],
+        filter_defaults['years']['value'][1],
+        filter_defaults['subgroups']['value']
     )
 
     # Format default chart titles
@@ -103,7 +101,7 @@ def create_layout(grad_rate_df, district_df):
     )
 
     viz_network_chart_title = viz.get_network_chart_title(
-        2025
+        filter_defaults['years']['value'][1]
     )
 
     # Build dashboard layout
