@@ -227,6 +227,62 @@ def get_data_for_chart_grad_rate_over_time(district, metric, start_year,
         cols = [desc[0] for desc in results.description]
         results_df = pd.DataFrame(rows, columns=cols)
 
-    print(results_df.head())
+    return results_df
+
+
+def get_data_for_chart_gaps_over_time(district, metric, start_year,
+                                      stop_year, subgroups):
+    query = """
+    WITH overall_grad_rates AS (
+        SELECT
+            gr.graduation_year,
+            gr.grad_pct_numeric * 100 AS overall_grad_rate
+        FROM graduation_rates gr
+        INNER JOIN districts d
+            ON gr.aggregation_code = d.district_id
+            AND gr.graduation_year = d.year
+        WHERE d.name_full = %(district)s
+            AND gr.membership_desc =  %(metric)s
+            AND gr.graduation_year IN (%(start)s, %(stop)s)
+            AND gr.subgroup_name = 'All Students'
+    ), subgroup_grad_rates AS (
+        SELECT
+            gr.graduation_year,
+            gr.subgroup_name,
+            gr.grad_pct_numeric * 100 AS subgroup_grad_rate
+        FROM graduation_rates gr
+        INNER JOIN districts d
+            ON gr.aggregation_code = d.district_id
+            AND gr.graduation_year = d.year
+        WHERE d.name_full = %(district)s
+            AND gr.membership_desc = %(metric)s
+            AND gr.graduation_year IN (%(start)s, %(stop)s)
+            AND gr.subgroup_name = ANY(%(subgroups)s)
+    )
+    SELECT
+        sgr.subgroup_name,
+        SUM(CASE WHEN sgr.graduation_year = %(start)s
+        THEN (sgr.subgroup_grad_rate - ogr.overall_grad_rate) ELSE 0 END)
+        AS grad_rate_gap_start,
+        SUM(CASE WHEN sgr.graduation_year = %(stop)s
+        THEN (sgr.subgroup_grad_rate - ogr.overall_grad_rate) ELSE 0 END)
+        AS grad_rate_gap_stop
+    FROM subgroup_grad_rates sgr
+    INNER JOIN overall_grad_rates ogr
+    ON sgr.graduation_year = ogr.graduation_year
+    GROUP BY sgr.subgroup_name;
+    """
+
+    with get_db_connection() as conn:
+        results = conn.execute(
+            query,
+            {'district': district, 'metric': metric, 'start': start_year,
+             'stop': stop_year, 'subgroups': subgroups}
+        )
+
+        # Convert results to pandas DataFrame
+        rows = results.fetchall()
+        cols = [desc[0] for desc in results.description]
+        results_df = pd.DataFrame(rows, columns=cols)
 
     return results_df

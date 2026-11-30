@@ -108,7 +108,7 @@ def get_grad_rate_line_chart(district, metric, start_year,
     return fig
 
 
-def get_disparity_dumbbell_chart(grad_rate_df, district, metric, start_year,
+def get_disparity_dumbbell_chart(district, metric, start_year,
                                  stop_year, subgroups):
     """Create dumbbell chart for graduation rate gaps over time.
 
@@ -117,10 +117,7 @@ def get_disparity_dumbbell_chart(grad_rate_df, district, metric, start_year,
     For each subgroup, one point indicates the disparity in the start year,
     and another point indicates the disparty in the stop year.
 
-    Time complexity: O(N) for N rows of data
-
     Args:
-        grad_rate_df (DataFrame): data set for graduation rates
         district (string): school district for focus of analysis
         metric (string): metric used to measure graduation rates
         start_year (int): the minimum year included in analysis
@@ -138,16 +135,10 @@ def get_disparity_dumbbell_chart(grad_rate_df, district, metric, start_year,
     # Sorting is O(NlogN) for N subgroups
     subgroups_sorted = sort_subgroups(subgroups)[::-1]
 
-    # Filter data; filtering is O(N * M) for N rows and M columns
-    grad_rate_filtered_df = grad_rate_df[(
-        grad_rate_df['district'] == district) &
-        (grad_rate_df['metric'] == metric) &
-        (grad_rate_df['subgroup'].isin(subgroups_to_include))]
-
-    # Calculate gaps from baseline 'All Students'
-    # Function get_gaps_df is O(N * M) for N rows and M columns
-    gaps_start_year_df = get_gaps_df(grad_rate_filtered_df, metric, start_year)
-    gaps_stop_year_df = get_gaps_df(grad_rate_filtered_df, metric, stop_year)
+    # Query database to retrieve data for visualization
+    gaps_df = queries.get_data_for_chart_gaps_over_time(
+        district, metric, start_year, stop_year, subgroups
+    )
 
     # Define format for hover text for visualization; O(1)
     gap_definition_text = \
@@ -169,10 +160,12 @@ def get_disparity_dumbbell_chart(grad_rate_df, district, metric, start_year,
 
         # Extract gap values in start year and stop year
         # Requires filtering with time complexity O(N * M)
-        gap_start_year = gaps_start_year_df[gaps_start_year_df['subgroup']
-                                            == subgroup]['gap'].values[0]
-        gap_stop_year = gaps_stop_year_df[gaps_stop_year_df['subgroup']
-                                          == subgroup]['gap'].values[0]
+        gap_start_year = \
+            gaps_df[gaps_df['subgroup_name'] ==
+                    subgroup]['grad_rate_gap_start'].values[0]
+        gap_stop_year = \
+            gaps_df[gaps_df['subgroup_name'] ==
+                    subgroup]['grad_rate_gap_stop'].values[0]
 
         # Build custom data used for hover text
         gap_change = gap_stop_year - gap_start_year
