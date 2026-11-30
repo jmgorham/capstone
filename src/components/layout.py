@@ -14,12 +14,8 @@ from src.components import kpis
 from src.components.filters_init import initialize_filters
 
 
-def create_layout(grad_rate_df, district_df):
+def create_layout():
     """Define the app's frontend UI layout.
-
-    Args:
-        grad_rate_df (DataFrame): data set for graduation rates
-        district_df (DataFrame): data set for school districts
 
     Returns:
         dbc.Container: UI layout for Dash app, including all
@@ -28,8 +24,6 @@ def create_layout(grad_rate_df, district_df):
     # Use data to get default config values for UI filter components
     # JSON-like dictionary data with default settings
     filter_defaults = initialize_filters()
-
-    dummy_default_subgroups = ['Female', 'Male', 'White']
 
     # Use defaults to calculate KPIs
 

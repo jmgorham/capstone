@@ -8,7 +8,6 @@ years of focus, and demographic subgroups of focus.
 
 import pandas as pd
 
-from src.utils import data_utils
 from src.utils import queries
 
 
