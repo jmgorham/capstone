@@ -36,9 +36,6 @@ def update_statewide_grad_rate_kpi(metric, year_range):
     if metric is None or year_range is None:
         raise exceptions.PreventUpdate
 
-    # Get data
-    # grad_rate_df = get_sample_grad_rate_data()
-
     # Extract latest year in selected range
     year = year_range[1]
 
@@ -79,15 +76,12 @@ def update_median_disparity_kpi(metric, year_range, subgroups):
     if metric is None or year_range is None or subgroups is None:
         raise exceptions.PreventUpdate
 
-    # Get data
-    grad_rate_df = get_sample_grad_rate_data()
-
     # Extract latest year in selected range
     year = year_range[1]
 
     # Calculate KPI median grad rate disparity
     median_disparity_kpi_string = kpis.get_median_grad_rate_disparity(
-        grad_rate_df, metric, year, subgroups)
+        metric, year, subgroups)
 
     # Format KPI title
     kpi_title = kpis.get_median_grad_rate_disparity_kpi_title(year)
@@ -123,16 +117,13 @@ def update_districts_improving_kpi(metric, year_range, subgroups):
     if metric is None or year_range is None or subgroups is None:
         raise exceptions.PreventUpdate
 
-    # Get data
-    grad_rate_df = get_sample_grad_rate_data()
-
     # Extract start and stop years from selected range
     start_year = year_range[0]
     stop_year = year_range[1]
 
     # Calculate KPI pct districts improving disparity
     pct_improving_kpi_string = kpis.get_pct_districts_improving_disparity(
-        grad_rate_df, metric, start_year, stop_year, subgroups)
+        metric, start_year, stop_year, subgroups)
 
     # Format KPI title
     kpi_title = kpis.get_pct_improving_kpi_title(

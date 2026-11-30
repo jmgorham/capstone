@@ -39,18 +39,16 @@ def create_layout(grad_rate_df, district_df):
     )
 
     kpi_median_disparity = kpis.get_median_grad_rate_disparity(
-        grad_rate_df,
-        'Four-Year Graduation Rate',
-        2025,
-        dummy_default_subgroups
+        filter_defaults['metrics']['value'],
+        filter_defaults['years']['value'][1],
+        filter_defaults['subgroups']['value']
     )
 
     kpi_pct_improving = kpis.get_pct_districts_improving_disparity(
-        grad_rate_df,
-        'Four-Year Graduation Rate',
-        2020,
-        2025,
-        dummy_default_subgroups
+        filter_defaults['metrics']['value'],
+        filter_defaults['years']['value'][0],
+        filter_defaults['years']['value'][1],
+        filter_defaults['subgroups']['value']
     )
 
     # Format default titles for KPIs

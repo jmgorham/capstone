@@ -77,6 +77,120 @@ def get_statewide_grad_rate(metric, year):
 
     with get_db_connection() as conn:
         rows = conn.execute(query, (metric, year)).fetchall()
-        kpi_val = rows[0][0]
+        kpi_val = rows[0][0] * 100  # note: the database formats grad rates
+        # as decimals; we must multiply by 100 for visualization formatting
+
+    return kpi_val
+
+
+def get_median_grad_rate_disparity(metric, year, subgroups):
+    query = """
+    WITH overall_grad_rates AS (
+        SELECT
+            gr.aggregation_code,
+            gr.grad_pct_numeric AS overall_grad_rate
+        FROM graduation_rates gr
+        WHERE gr.aggregation_type = 'District'
+            AND gr.subgroup_name = 'All Students'
+            AND gr.membership_desc = %(metric)s
+            AND gr.graduation_year = %(year)s
+    ),
+    lowest_grad_rates AS (
+        SELECT
+            gr.aggregation_code,
+            MIN(gr.grad_pct_numeric) AS lowest_grad_rate
+        FROM graduation_rates gr
+        WHERE gr.aggregation_type = 'District'
+            AND gr.subgroup_name = ANY(%(subgroups)s)
+            AND gr.membership_desc = %(metric)s
+            AND gr.graduation_year = %(year)s
+        GROUP BY gr.aggregation_code
+    ),
+    disparity AS (
+        SELECT
+            o.aggregation_code,
+            o.overall_grad_rate - l.lowest_grad_rate AS grad_rate_disparity
+        FROM overall_grad_rates o
+        INNER JOIN lowest_grad_rates l
+        ON o.aggregation_code = l.aggregation_code
+    )
+    SELECT
+        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY grad_rate_disparity)
+        AS median_disparity
+    FROM disparity;
+    """
+
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            query,
+            {'metric': metric, 'year': year, 'subgroups': subgroups}
+        ).fetchall()
+        kpi_val = rows[0][0] * 100  # query returns exactly 1 value, which we
+        # extract; multiply by 100 for formating percentages (and percentage
+        # points)
+
+    return kpi_val
+
+
+def get_pct_districts_improving_disparity(metric, start_year, stop_year,
+                                          subgroups):
+    query = """
+    WITH overall_grad_rates AS (
+        SELECT 
+            gr.aggregation_code,
+            gr.graduation_year,
+            gr.grad_pct_numeric AS overall_grad_rate
+        FROM graduation_rates gr 
+        WHERE gr.aggregation_type = 'District'
+            AND gr.subgroup_name = 'All Students'
+            AND gr.membership_desc = %(metric)s
+            AND gr.graduation_year IN (%(start)s, %(stop)s)
+    ),
+    lowest_grad_rates AS (
+        SELECT
+            gr.aggregation_code,
+            gr.graduation_year,
+            MIN(gr.grad_pct_numeric) AS lowest_grad_rate
+        FROM graduation_rates gr
+        WHERE gr.aggregation_type = 'District'
+            AND gr.subgroup_name = ANY(%(subgroups)s)
+            AND gr.membership_desc = %(metric)s
+            AND gr.graduation_year IN (%(start)s, %(stop)s)
+        GROUP BY gr.aggregation_code, gr.graduation_year
+    ),
+    disparity AS (
+        SELECT
+            o.aggregation_code,
+            o.graduation_year,
+            o.overall_grad_rate - l.lowest_grad_rate AS disparity
+        FROM overall_grad_rates o
+        INNER JOIN lowest_grad_rates l
+        ON o.aggregation_code = l.aggregation_code
+        AND o.graduation_year = l.graduation_year
+    ),
+    disparity_over_time AS (
+        SELECT
+            d.aggregation_code,
+            SUM(CASE WHEN d.graduation_year = %(start)s 
+            THEN disparity ELSE 0 END) AS start_disparity,
+            SUM(CASE WHEN d.graduation_year = %(stop)s 
+            THEN disparity ELSE 0 END) AS end_disparity
+        FROM disparity d
+        GROUP BY d.aggregation_code
+    )
+    SELECT
+        AVG(CASE WHEN dt.end_disparity < dt.start_disparity 
+        THEN 1 END) / COUNT(*) AS pct_improving_disparity
+    FROM disparity_over_time dt;
+    """
+
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            query,
+            {'metric': metric, 'start': start_year,
+             'stop': stop_year, 'subgroups': subgroups}
+        ).fetchall()
+        kpi_val = rows[0][0] * 100  # query returns exactly 1 value, which we
+        # extract; multiply by 100 for formating percentages
 
     return kpi_val
