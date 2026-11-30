@@ -53,27 +53,26 @@ def create_layout(grad_rate_df, district_df):
 
     # Format default titles for KPIs
     kpi_statewide_grad_rate_title = kpis.get_statewide_grad_rate_kpi_title(
-        2025
+        filter_defaults['years']['value'][1]
     )
 
     kpi_median_disparity_title = kpis.get_median_grad_rate_disparity_kpi_title(
-        2025
+        filter_defaults['years']['value'][1]
     )
 
     kpi_pct_improving_title = kpis.get_pct_improving_kpi_title(
-        2020,
-        2025
+        filter_defaults['years']['value'][0],
+        filter_defaults['years']['value'][1]
     )
 
     # Use defaults to create initial visualizations
 
     viz_line_chart = viz.get_grad_rate_line_chart(
-        grad_rate_df,
-        'Canidae School District',
-        'Four-Year Graduation Rate',
-        2020,
-        2025,
-        dummy_default_subgroups
+        filter_defaults['districts']['value'],
+        filter_defaults['metrics']['value'],
+        filter_defaults['years']['value'][0],
+        filter_defaults['years']['value'][1],
+        filter_defaults['subgroups']['value']
     )
 
     viz_dumbbell_chart = viz.get_disparity_dumbbell_chart(
@@ -97,7 +96,7 @@ def create_layout(grad_rate_df, district_df):
 
     # Format default chart titles
     viz_line_chart_title = viz.get_line_chart_title(
-        'Canidae School District'
+        filter_defaults['districts']['value']
     )
 
     viz_dumbbell_chart_title = viz.get_dumbbell_chart_title(

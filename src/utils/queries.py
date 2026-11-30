@@ -2,6 +2,7 @@
 
 
 from src.utils.database_utils import get_db_connection
+import pandas as pd
 
 
 def get_districts_list():
@@ -194,3 +195,38 @@ def get_pct_districts_improving_disparity(metric, start_year, stop_year,
         # extract; multiply by 100 for formating percentages
 
     return kpi_val
+
+
+def get_data_for_chart_grad_rate_over_time(district, metric, start_year,
+                                           stop_year, subgroups):
+    query = """
+    SELECT
+        gr.graduation_year,
+        gr.subgroup_name,
+        gr.grad_pct_numeric * 100 AS grad_pct_numeric
+    FROM graduation_rates gr
+    INNER JOIN districts d
+        ON gr.aggregation_code = d.district_id
+        AND gr.graduation_year = d.year
+    WHERE d.name_full = %(district)s
+        AND gr.membership_desc = %(metric)s
+        AND gr.graduation_year >= %(start)s
+        AND gr.graduation_year <= %(stop)s
+        AND gr.subgroup_name = ANY(%(subgroups)s);
+    """
+
+    with get_db_connection() as conn:
+        results = conn.execute(
+            query,
+            {'district': district, 'metric': metric, 'start': start_year,
+             'stop': stop_year, 'subgroups': subgroups}
+        )
+
+        # Convert results to pandas DataFrame
+        rows = results.fetchall()
+        cols = [desc[0] for desc in results.description]
+        results_df = pd.DataFrame(rows, columns=cols)
+
+    print(results_df.head())
+
+    return results_df

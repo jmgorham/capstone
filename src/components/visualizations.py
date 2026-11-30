@@ -14,19 +14,17 @@ import plotly.graph_objects as go
 from src.utils.data_utils import get_disparity_df, get_gaps_df
 from src.utils.district_network_utils import get_district_adjacency_graph
 from src.utils.sorting_utils import sort_subgroups
+from src.utils import queries
 
 
-def get_grad_rate_line_chart(grad_rate_df, district, metric, start_year,
+def get_grad_rate_line_chart(district, metric, start_year,
                              stop_year, subgroups):
     """Create line chart visualization for graduation rates over time.
 
     The figure displays a time-series line chart with a different series for
     each demogrpahic subgroup, indicating the graduation rate in each year.
 
-    Time complexity: O(N) for N rows of data
-
     Args:
-        grad_rate_df (DataFrame): data set for graduation rates
         district (string): school district for focus of analysis
         metric (string): metric used to measure graduation rates
         start_year (int): the minimum year included in analysis
@@ -43,13 +41,10 @@ def get_grad_rate_line_chart(grad_rate_df, district, metric, start_year,
     # N subgroups
     subgroups_sorted = sort_subgroups(subgroups_to_include)
 
-    # Filter data; time complexity of O(N * M) for N rows and M columns
-    grad_rate_filtered_df = grad_rate_df[(
-        grad_rate_df['district'] == district) &
-        (grad_rate_df['metric'] == metric) &
-        (grad_rate_df['year'] >= start_year) &
-        (grad_rate_df['year'] <= stop_year) &
-        (grad_rate_df['subgroup'].isin(subgroups_to_include))]
+    # Query database for data
+    grad_rate_df = queries.get_data_for_chart_grad_rate_over_time(
+        district, metric, start_year, stop_year, subgroups_to_include
+    )
 
     # Define colors
     custom_qualitative_palette = px.colors.qualitative.Prism + \
@@ -58,14 +53,17 @@ def get_grad_rate_line_chart(grad_rate_df, district, metric, start_year,
     # Build visualization
     # Time complexity is O(N) in terms of number of points plotted, where
     # N = (stop_year - start_year) * (# subgroups)
-    fig = px.line(grad_rate_filtered_df, x='year', y='value', color='subgroup',
+    fig = px.line(grad_rate_df,
+                  x='graduation_year',
+                  y='grad_pct_numeric',
+                  color='subgroup_name',
                   # Format axis labels on the chart
-                  labels={'year': '',
-                          'value': f'{metric} (%)',
-                          'subgroup': ''},
-                  category_orders={'subgroup': subgroups_sorted},
+                  labels={'graduation_year': '',
+                          'grad_pct_numeric': f'{metric} (%)',
+                          'subgroup_name': ''},
+                  category_orders={'subgroup_name': subgroups_sorted},
                   # hover_data allows for accessing columns in hover text
-                  hover_data=['subgroup'],
+                  hover_data=['subgroup_name'],
                   # Define color scheme
                   color_discrete_sequence=custom_qualitative_palette)
 
