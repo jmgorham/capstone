@@ -305,7 +305,12 @@ def get_districts_network_chart(district, metric,
 
     # Generate (x, y) coordinates for nodes in graph
     # Time complexity is O(N^2)
-    pos = nx.spring_layout(G, weight='weight', seed=0, center=(0, 0))
+    pos = nx.spring_layout(G,
+                           weight='weight',
+                           seed=0,
+                           center=(0, 0),
+                           iterations=50  # default is 50; lower is faster
+                           )
 
     # Format data for visualization
 

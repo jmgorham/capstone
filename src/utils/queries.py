@@ -181,7 +181,7 @@ def get_pct_districts_improving_disparity(metric, start_year, stop_year,
     )
     SELECT
         AVG(CASE WHEN dt.end_disparity < dt.start_disparity 
-        THEN 1 END) / COUNT(*) AS pct_improving_disparity
+        THEN 1 ELSE 0 END) AS pct_improving_disparity
     FROM disparity_over_time dt;
     """
 

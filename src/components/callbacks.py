@@ -45,6 +45,8 @@ def update_statewide_grad_rate_kpi(metric, year_range):
     # Format KPI title
     kpi_title = kpis.get_statewide_grad_rate_kpi_title(year)
 
+    print('KPI 1 updated')
+
     return overall_grad_rate_kpi_string, kpi_title
 
 
@@ -84,6 +86,8 @@ def update_median_disparity_kpi(metric, year_range, subgroups):
 
     # Format KPI title
     kpi_title = kpis.get_median_grad_rate_disparity_kpi_title(year)
+
+    print('KPI 2 updated')
 
     return median_disparity_kpi_string, kpi_title
 
@@ -127,6 +131,8 @@ def update_districts_improving_kpi(metric, year_range, subgroups):
     # Format KPI title
     kpi_title = kpis.get_pct_improving_kpi_title(
         start_year, stop_year)
+
+    print('KPI 3 updated')
 
     return pct_improving_kpi_string, kpi_title
 
@@ -172,6 +178,8 @@ def update_grad_rate_line_chart(district, metric, year_range, subgroups):
     # Get formatted chart title
     chart_title = viz.get_line_chart_title(district)
 
+    print('Line chart updated')
+
     return line_chart_fig, chart_title
 
 
@@ -215,6 +223,8 @@ def update_gaps_dumbbell_chart(district, metric, year_range, subgroups):
 
     # Get formatted chart title
     chart_title = viz.get_dumbbell_chart_title(district)
+
+    print('Dumbell chart updated')
 
     return dumbbell_chart_fig, chart_title
 
@@ -260,6 +270,8 @@ def update_districts_network_chart(district, metric, year_range, subgroups):
     # Get formatted chart title
     chart_title = viz.get_network_chart_title(stop_year)
 
+    print('Network chart updated')
+
     return network_graph_fig, chart_title
 
 
@@ -279,5 +291,7 @@ def update_selected_district_on_click(click_data):
 
     # Extact name of district associated with clicked node
     clicked_district = click_data['points'][0]['customdata'][0]
+
+    print('Updating following click from network chart')
 
     return clicked_district
