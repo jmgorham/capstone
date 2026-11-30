@@ -224,3 +224,7 @@ __marimo__/
 
 # VS Code files
 .vscode/
+
+# Ignore large data files
+data/*
+!data/.gitkeep
